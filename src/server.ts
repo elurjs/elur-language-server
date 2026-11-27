@@ -38,6 +38,7 @@ connection.onInitialized(async () => {
   registerHover(connection, documents);
   registerCodeActions(connection, documents);
   registerFormatting(connection, documents);
+  revalidateAll?.();
 });
 
 connection.onDidChangeConfiguration(async () => {
