@@ -6,7 +6,9 @@ import type { Connection, TextDocuments } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
 import { CompletionItem, CompletionList, Position } from "vscode-languageserver/node";
 import { parseEventContextFromPrefix } from "../modifiers/parser.js";
-import { isInsideTaggedTemplate } from "../template/detector.js";
+import { getEnclosingTemplateRegion } from "../template/detector.js";
+import { analyzeUiCursorContext } from "../ui/context.js";
+import { buildUiCompletions } from "../ui/completions.js";
 import { getConfig } from "../utils/config.js";
 import { buildEventCompletions } from "./events.js";
 import { buildModifierCompletions } from "./modifiers.js";
@@ -33,8 +35,19 @@ export function registerCompletion(
     const text = document.getText();
     const offset = document.offsetAt(params.position);
 
-    if (!isInsideTaggedTemplate(text, offset, config.templateTags)) {
+    const region = getEnclosingTemplateRegion(text, offset, config.templateTags);
+    if (!region) {
       return null;
+    }
+
+    // ui`` — Elur Universal IR vocabulary (tags/props/events/styles),
+    // completely different from the html`` vocabulary below.
+    if (region.tag === "ui") {
+      const ctx = analyzeUiCursorContext(region.inner, offset - region.innerStart);
+      const items = buildUiCompletions(ctx, region.innerStart,
+        (o) => document.positionAt(o));
+      if (!items || items.length === 0) return null;
+      return { items, isIncomplete: false } as CompletionList;
     }
 
     const linePrefix = document.getText({

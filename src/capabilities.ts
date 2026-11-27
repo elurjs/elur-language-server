@@ -10,7 +10,7 @@ export function getCapabilities(): InitializeResult {
     capabilities: {
       textDocumentSync: TextDocumentSyncKind.Incremental,
       completionProvider: {
-        triggerCharacters: ["@", ".", "="],
+        triggerCharacters: ["@", ".", "=", "<", "/", '"', ":"],
         resolveProvider: true,
       },
       hoverProvider: true,

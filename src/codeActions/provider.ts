@@ -21,6 +21,35 @@ export function registerCodeActions(
     for (const diagnostic of params.context.diagnostics) {
       if (diagnostic.source !== "elur") continue;
 
+      // ui`` quick fixes — the diagnostic data carries absolute-offset edit
+      // specs produced by scanUiRegionDiagnostics (data round-trips through
+      // the client inside the diagnostic object).
+      const uiFixes = (diagnostic.data as { uiFixes?: { id: string; title: string; range: { start: number; end: number }; newText: string; preferred?: boolean }[] } | undefined)?.uiFixes;
+      if (uiFixes && uiFixes.length > 0) {
+        for (const fix of uiFixes) {
+          actions.push({
+            title: fix.title,
+            kind: CodeActionKind.QuickFix,
+            diagnostics: [diagnostic],
+            edit: {
+              changes: {
+                [document.uri]: [
+                  {
+                    range: {
+                      start: document.positionAt(fix.range.start),
+                      end: document.positionAt(fix.range.end),
+                    },
+                    newText: fix.newText,
+                  },
+                ],
+              },
+            } as WorkspaceEdit,
+            isPreferred: fix.preferred === true,
+          });
+        }
+        continue;
+      }
+
       const chainText = document.getText(diagnostic.range);
       const parsed = parseEventBindingChain(chainText);
       if (!parsed) continue;

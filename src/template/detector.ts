@@ -1,15 +1,17 @@
 /**
- * detector.ts — Detect html`` and raw(``) template regions in source text.
+ * detector.ts — Detect html``, raw(``), and ui`` template regions in source text.
  *
- * Recognizes both tagged templates (html`...`) and function-wrapped template
- * literals (raw(`...`)). The inner HTML content is treated identically.
+ * Recognizes both tagged templates (html`...`, ui`...`) and function-wrapped template
+ * literals (raw(`...`)).
  *
  * Ported from elur-vscode/template-tags.js.
  */
 
-const TEMPLATE_TAGS = new Set(["html", "raw"]);
+const TEMPLATE_TAGS = new Set(["html", "raw", "ui"]);
 
 export interface TemplateRegion {
+  /** Matched lowercase template tag name (e.g. "html", "raw", "ui"). */
+  tag: string;
   /** Absolute offset of the opening backtick + 1 (start of inner content). */
   innerStart: number;
   /** Absolute offset of the closing backtick. */
@@ -21,8 +23,29 @@ export interface TemplateRegion {
 }
 
 /**
- * Returns true if the cursor at `cursorOffset` is inside a html`` or raw(``)
- * template region.
+ * Returns the innermost template region containing `cursorOffset`, or null if
+ * the cursor is outside all configured template regions.
+ */
+export function getEnclosingTemplateRegion(
+  documentText: string,
+  cursorOffset: number,
+  allowedTags: readonly string[] = [...TEMPLATE_TAGS],
+): TemplateRegion | null {
+  const regions = findTemplateRegions(documentText, 2, allowedTags);
+  let best: TemplateRegion | null = null;
+  for (const r of regions) {
+    if (cursorOffset >= r.innerStart && cursorOffset <= r.innerEnd) {
+      if (!best || (r.innerEnd - r.innerStart) < (best.innerEnd - best.innerStart)) {
+        best = r;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Returns true if the cursor at `cursorOffset` is inside a html``, raw(``),
+ * or ui`` template region.
  *
  * Uses findTemplateRegions to correctly handle nested template literals
  * (e.g. `html\`<div>${() => \`inner\`}</div>\``).
@@ -32,10 +55,7 @@ export function isInsideTaggedTemplate(
   cursorOffset: number,
   allowedTags: readonly string[] = [...TEMPLATE_TAGS],
 ): boolean {
-  const regions = findTemplateRegions(documentText, 2, allowedTags);
-  return regions.some(
-    (r) => cursorOffset >= r.innerStart && cursorOffset <= r.innerEnd,
-  );
+  return getEnclosingTemplateRegion(documentText, cursorOffset, allowedTags) !== null;
 }
 
 /**
@@ -175,6 +195,7 @@ function scanRegions(
           scanRegions(inner, innerStartAbs, regions, tabSize, tagSet);
 
           regions.push({
+            tag,
             innerStart: innerStartAbs,
             innerEnd: innerEndAbs,
             inner,

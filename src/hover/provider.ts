@@ -6,7 +6,9 @@ import type { Connection, TextDocuments } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
 import { Hover, MarkupKind } from "vscode-languageserver/node";
 import { MODIFIER_HELP } from "../modifiers/constants.js";
-import { isInsideTaggedTemplate } from "../template/detector.js";
+import { getEnclosingTemplateRegion } from "../template/detector.js";
+import { analyzeUiHoverTarget } from "../ui/context.js";
+import { buildUiHover } from "../ui/hover.js";
 import { getConfig } from "../utils/config.js";
 
 const SUPPORTED_LANGUAGES = new Set([
@@ -26,8 +28,15 @@ export function registerHover(
     const text = document.getText();
     const offset = document.offsetAt(params.position);
 
-    if (!isInsideTaggedTemplate(text, offset, getConfig().templateTags)) {
+    const region = getEnclosingTemplateRegion(text, offset, getConfig().templateTags);
+    if (!region) {
       return null;
+    }
+
+    if (region.tag === "ui") {
+      const target = analyzeUiHoverTarget(region.inner, offset - region.innerStart);
+      if (!target) return null;
+      return buildUiHover(target, region.innerStart, (o) => document.positionAt(o));
     }
 
     const line = document.getText({

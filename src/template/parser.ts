@@ -5,6 +5,8 @@
  * Produces a token stream that the formatter can render.
  */
 
+import { skipTemplateExpr } from "../ui/context.js";
+
 export const TOKEN = {
   OPEN_TAG: "OPEN_TAG",
   CLOSE_TAG: "CLOSE_TAG",
@@ -51,13 +53,7 @@ export function tokenize(html: string): Token[] {
     // Expression ${...}
     if (html[i] === "$" && html[i + 1] === "{") {
       const start = i;
-      i += 2;
-      let depth = 1;
-      while (i < len && depth > 0) {
-        if (html[i] === "{") depth++;
-        else if (html[i] === "}") depth--;
-        i++;
-      }
+      i = skipTemplateExpr(html, start);
       tokens.push({ type: TOKEN.EXPR, raw: html.slice(start, i) });
       continue;
     }
@@ -127,13 +123,7 @@ function consumeOpenTag(html: string, from: number): Token | null {
 
   while (i < len && html[i] !== ">") {
     if (html[i] === "$" && html[i + 1] === "{") {
-      i += 2;
-      let depth = 1;
-      while (i < len && depth > 0) {
-        if (html[i] === "{") depth++;
-        else if (html[i] === "}") depth--;
-        i++;
-      }
+      i = skipTemplateExpr(html, i);
       continue;
     }
     if (html[i] === '"') {
@@ -190,13 +180,7 @@ export function parseAttributes(attrsRaw: string): string[] {
     }
     if (attrsRaw[i] === "$" && attrsRaw[i + 1] === "{") {
       const start = i;
-      i += 2;
-      let depth = 1;
-      while (i < len && depth > 0) {
-        if (attrsRaw[i] === "{") depth++;
-        else if (attrsRaw[i] === "}") depth--;
-        i++;
-      }
+      i = skipTemplateExpr(attrsRaw, start);
       current += attrsRaw.slice(start, i);
       continue;
     }
@@ -233,7 +217,7 @@ export function isBlockExpr(raw: string): boolean {
   if (raw.includes("\n")) return true;
   if (/^\$\{[a-zA-Z_$][\w$]*\s*\(/.test(raw)) return true;
   if (/^\$\{\s*(?:async\s+)?\(/.test(raw)) return true;
-  if (/\bhtml\s*`/.test(raw)) return true;
+  if (/\b(?:html|raw|ui)\s*(?:\(\s*)?`/.test(raw)) return true;
   return false;
 }
 

@@ -29,7 +29,7 @@ const MAX_WIDTH = 100;
 
 function isBlockExpr(raw: string): boolean {
   if (raw.includes("\n")) return true;
-  if (/\bhtml\s*`/.test(raw)) return true;
+  if (/\b(?:html|raw|ui)\s*(?:\(\s*)?`/.test(raw)) return true;
   return false;
 }
 

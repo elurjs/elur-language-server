@@ -21,6 +21,27 @@ export interface TextDiagnostic {
   data: DiagnosticData;
 }
 
+/**
+ * Replaces the inner content of every `ui`` ` region with spaces (1:1 chars,
+ * offsets preserved) so the html`` event-chain scan never fires inside ui
+ * templates — the two vocabularies are disjoint (`@press` is valid ui but
+ * unknown in html; `.worklet` must not be flagged by html rules).
+ */
+export function maskUiRegions(
+  text: string,
+  regions: readonly { tag: string; innerStart: number; innerEnd: number }[],
+): string {
+  if (!regions.some((r) => r.tag === "ui")) return text;
+  const chars = text.split("");
+  for (const r of regions) {
+    if (r.tag !== "ui") continue;
+    for (let i = r.innerStart; i < r.innerEnd; i++) {
+      chars[i] = " ";
+    }
+  }
+  return chars.join("");
+}
+
 // Match @event.modifier chains with or without trailing = (so diagnostics
 // appear while the user is still typing, before completing the binding).
 const EVENT_CHAIN_RE = /@([a-zA-Z][a-zA-Z0-9:-]*)((?:\.[a-zA-Z0-9-]+)*)(?:\s*=(?![=]))?/g;

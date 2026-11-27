@@ -29,7 +29,7 @@ export const DEFAULT_CONFIG: ElurLspConfig = {
   enableModifierSuggestions: true,
   enableFormatting: true,
   formatOnSave: true,
-  templateTags: ["html", "raw"],
+  templateTags: ["html", "raw", "ui"],
 };
 
 /** Raw shape returned by `connection.workspace.getConfiguration("elur")`. */
