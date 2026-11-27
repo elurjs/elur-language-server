@@ -1286,8 +1286,8 @@ const RAW_STYLE_GROUPS: ReadonlyArray<{
   {
     group: "Visual",
     route: "Applier",
-    keys: ["opacity", "boxShadow", "objectFit", "backgroundGradient", "cursor"],
-    note: "Visual surface properties applied without triggering layout.",
+    keys: ["opacity", "boxShadow", "objectFit", "backgroundGradient", "cursor", "accentColor"],
+    note: "Visual surface properties applied without triggering layout. `accentColor` tints the native interactive control (slider/checkbox/switch) — CSS accent-color on web, tintList on Android, per-node CSS on Linux (ADR-0225).",
   },
   {
     group: "Borders",
